@@ -139,7 +139,7 @@ By default `--fuzz` only invokes tools annotated with `annotations.readOnlyHint=
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.4.0
+  uses: ivaldesb/mcp-check@v0.5.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
