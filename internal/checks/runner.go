@@ -20,9 +20,13 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 	if opts.ToolMaxTokens <= 0 {
 		opts.ToolMaxTokens = 800
 	}
+	if opts.ToolDescriptionMaxChars <= 0 {
+		opts.ToolDescriptionMaxChars = DefaultMaxDescriptionChars
+	}
 
 	start := time.Now()
 	report := &Report{
+		FailOn:   opts.FailOn,
 		Command:  opts.Command,
 		Findings: []Finding{},
 	}
@@ -59,7 +63,7 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		report.ToolCount = len(tools)
 
 		if !hasCritical(listFindings) {
-			report.Findings = append(report.Findings, CheckSchemas(tools)...)
+			report.Findings = append(report.Findings, CheckSchemas(tools, opts.ToolDescriptionMaxChars)...)
 			totalTok, tokUsage, tokFindings := CheckTokens(tools, opts.MaxTokens, opts.ToolMaxTokens)
 			report.TotalTokens = totalTok
 			report.ToolTokens = tokUsage
@@ -118,12 +122,8 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		return severityRank(report.Findings[i].Severity) < severityRank(report.Findings[j].Severity)
 	})
 
-	failOn := opts.FailOn
-	if failOn == "" {
-		failOn = SeverityHigh
-	}
 	report.DurationMs = time.Since(start).Milliseconds()
-	report.Passed = !hasBlocking(report.Findings, failOn)
+	report.Passed = !hasBlocking(report.Findings, report.FailOn)
 	return report, nil
 }
 
@@ -137,9 +137,8 @@ func hasCritical(findings []Finding) bool {
 }
 
 func hasBlocking(findings []Finding, failOn Severity) bool {
-	threshold := severityRank(failOn)
 	for _, f := range findings {
-		if f.Severity != SeverityInfo && severityRank(f.Severity) <= threshold {
+		if f.Blocks(failOn) {
 			return true
 		}
 	}

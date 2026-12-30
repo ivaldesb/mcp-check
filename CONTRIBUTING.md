@@ -23,5 +23,8 @@ go build -o bin/mcp-check ./cmd/mcp-check
 
 ## Pull requests
 
-- Keep changes focused and dependency-free (Go standard library only).
-- Ensure `go vet ./...` and `go test -race ./...` pass before opening a PR.
+- Branch from and target **`develop`** (`main` is reserved for releases).
+- Keep changes focused and dependency-free (Go standard library only). Avoid unrelated edits in docs or code.
+- Ensure `gofmt -l .` is clean, and both `go vet ./...` and `go test -race ./...` pass before opening a PR.
+- If you add a CLI flag, add a test in `cmd/mcp-check/main_test.go` (maintainers are happy to handle `README.es.md` translations and doc polish).
+- AI-assisted PRs are welcome — please review the full diff before submitting.

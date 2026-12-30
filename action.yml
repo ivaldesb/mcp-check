@@ -11,17 +11,21 @@ inputs:
     required: false
     default: ""
   header:
-    description: Optional HTTP header in "Key: Value" format (used with url)
+    description: 'Optional HTTP header in "Key: Value" format (used with url)'
     required: false
     default: ""
   format:
-    description: Output format (text, json, or sarif)
+    description: Output format (text, json, sarif, or junit)
     required: false
     default: text
   max-tokens:
     description: Total estimated tool-schema token budget
     required: false
     default: "4000"
+  tool-description-max-chars:
+    description: Per-tool description character warning threshold (MCP018)
+    required: false
+    default: "500"
   fuzz:
     description: Enable safe fuzzing probes (readOnlyHint=true only)
     required: false
@@ -88,6 +92,7 @@ runs:
         INPUT_HEADER: ${{ inputs.header }}
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
+        INPUT_TOOL_DESCRIPTION_MAX_CHARS: ${{ inputs.tool-description-max-chars }}
         INPUT_FUZZ: ${{ inputs.fuzz }}
         INPUT_FUZZ_TOOLS: ${{ inputs.fuzz-tools }}
         INPUT_PROTOCOL_VERSION: ${{ inputs.protocol-version }}
@@ -109,6 +114,9 @@ runs:
           exit 2
         fi
         args+=(--format "$INPUT_FORMAT" --max-tokens "$INPUT_MAX_TOKENS" --fail-on "$INPUT_FAIL_ON" --lang "$INPUT_LANG")
+        if [ -n "$INPUT_TOOL_DESCRIPTION_MAX_CHARS" ]; then
+          args+=(--tool-description-max-chars "$INPUT_TOOL_DESCRIPTION_MAX_CHARS")
+        fi
         if [ -n "$INPUT_PROTOCOL_VERSION" ]; then
           args+=(--protocol-version "$INPUT_PROTOCOL_VERSION")
         fi

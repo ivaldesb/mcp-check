@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +36,11 @@ func TestParseCommand(t *testing.T) {
 }
 
 func TestStdioClientLifecycleAndErrors(t *testing.T) {
-	mockBin := filepath.Join(t.TempDir(), "mcp-mock")
+	name := "mcp-mock"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	mockBin := filepath.Join(t.TempDir(), name)
 	cmd := exec.Command("go", "build", "-o", mockBin, "../../testdata/mockserver")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("failed to build mockserver: %v\n%s", err, string(out))

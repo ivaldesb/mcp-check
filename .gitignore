@@ -1,4 +1,12 @@
 /mcp-check
 /bin/
+*.exe
 *.out
+*.test
+*.tmp
+.tmp*
+coverage.*
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

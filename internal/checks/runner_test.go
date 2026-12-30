@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -15,7 +16,11 @@ import (
 
 func buildMockServer(t *testing.T) string {
 	t.Helper()
-	binPath := filepath.Join(t.TempDir(), "mcp-mock")
+	name := "mcp-mock"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	binPath := filepath.Join(t.TempDir(), name)
 	cmd := exec.Command("go", "build", "-o", binPath, "../../testdata/mockserver")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
