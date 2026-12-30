@@ -3,12 +3,17 @@ package main
 import (
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func buildMockCLI(t *testing.T) string {
 	t.Helper()
-	binPath := filepath.Join(t.TempDir(), "mcp-mock")
+	name := "mcp-mock"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	binPath := filepath.Join(t.TempDir(), name)
 	cmd := exec.Command("go", "build", "-o", binPath, "../../testdata/mockserver")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("failed to build mockserver: %v\n%s", err, string(out))

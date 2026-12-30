@@ -23,5 +23,8 @@ go build -o bin/mcp-check ./cmd/mcp-check
 
 ## Pull requests
 
-- Mantén los cambios acotados y sin dependencias externas (solo librería estándar de Go).
-- Verifica que `go vet ./...` y `go test -race ./...` pasen antes de abrir el PR.
+- Crea tu rama desde **`develop`** y abre el PR apuntando a **`develop`** (`main` se reserva para releases).
+- Mantén los cambios acotados y sin dependencias externas (solo librería estándar de Go). Evita ediciones no relacionadas en docs o código.
+- Verifica que `gofmt -l .` no devuelva archivos, y que `go vet ./...` y `go test -race ./...` pasen antes de abrir el PR.
+- Si agregas un flag CLI, añade un test en `cmd/mcp-check/main_test.go` y actualiza `README.md` y `README.es.md`.
+- Los PRs asistidos por IA son bienvenidos; por favor revisa el diff completo antes de enviar.
