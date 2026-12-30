@@ -50,8 +50,16 @@ inputs:
     description: Output language for text reports (en or es)
     required: false
     default: en
+  config:
+    description: Optional path to .mcpcheck.json configuration file
+    required: false
+    default: ""
+  output-file:
+    description: Optional file path to write report output to (text, json, sarif, or junit)
+    required: false
+    default: ""
   sarif-file:
-    description: Optional file path to write SARIF output to
+    description: Optional file path to write SARIF output to (alias for output-file)
     required: false
     default: ""
 
@@ -77,6 +85,7 @@ runs:
       uses: actions/setup-go@v5
       with:
         go-version-file: ${{ github.action_path }}/go.mod
+        cache: false
 
     - name: Build mcp-check (fallback)
       if: steps.download.outputs.ready != 'true'
@@ -99,6 +108,8 @@ runs:
         INPUT_IGNORE: ${{ inputs.ignore }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
         INPUT_LANG: ${{ inputs.lang }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
       run: |
         args=()
@@ -129,8 +140,14 @@ runs:
         if [ -n "$INPUT_FUZZ_TOOLS" ]; then
           args+=(--fuzz-tools "$INPUT_FUZZ_TOOLS")
         fi
-        if [ -n "$INPUT_SARIF_FILE" ]; then
-          "${RUNNER_TEMP}/mcp-check" "${args[@]}" > "$INPUT_SARIF_FILE"
-        else
-          "${RUNNER_TEMP}/mcp-check" "${args[@]}"
+        if [ -n "$INPUT_CONFIG" ]; then
+          args+=(--config "$INPUT_CONFIG")
         fi
+        OUT_PATH="$INPUT_OUTPUT_FILE"
+        if [ -z "$OUT_PATH" ] && [ -n "$INPUT_SARIF_FILE" ]; then
+          OUT_PATH="$INPUT_SARIF_FILE"
+        fi
+        if [ -n "$OUT_PATH" ]; then
+          args+=(--output "$OUT_PATH")
+        fi
+        "${RUNNER_TEMP}/mcp-check" "${args[@]}"

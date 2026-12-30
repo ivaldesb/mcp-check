@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -13,7 +15,7 @@ import (
 	"github.com/ivaldesb/mcp-check/internal/report"
 )
 
-var version = "0.5.0"
+var version = "0.6.0"
 
 type headerFlags []string
 
@@ -60,6 +62,9 @@ Exit codes:
 	}
 
 	cmdFlag := fs.String("cmd", "", "Command string to launch the MCP stdio server (alternative to -- <cmd...>)")
+	configPath := fs.String("config", "", "Path to .mcpcheck.json configuration file (auto-loads .mcpcheck.json if present)")
+	outputFile := fs.String("output", "", "Write report to file path instead of stdout")
+	fs.StringVar(outputFile, "o", "", "Shorthand for --output")
 	urlFlag := fs.String("url", "", "MCP Streamable HTTP endpoint URL (alternative to stdio command)")
 	var rawHeaders headerFlags
 	fs.Var(&rawHeaders, "header", "HTTP header in \"Key: Value\" format (repeatable, used with --url)")
@@ -88,10 +93,75 @@ Exit codes:
 		return 0
 	}
 
+	visited := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) {
+		visited[f.Name] = true
+	})
+
+	cfg, err := loadFileConfig(*configPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 2
+	}
+	var ignoreRules []string
+	if visited["ignore"] {
+		ignoreRules = parseCSV(*ignoreFlag)
+	} else if cfg != nil && len(cfg.IgnoreRules) > 0 {
+		ignoreRules = cfg.IgnoreRules
+	}
+	var fuzzTools []string
+	if visited["fuzz-tools"] {
+		fuzzTools = parseCSV(*fuzzToolsFlag)
+	} else if cfg != nil && len(cfg.FuzzTools) > 0 {
+		fuzzTools = cfg.FuzzTools
+	}
+	if cfg != nil {
+		if cfg.ProtocolVersion != nil && !visited["protocol-version"] {
+			*protoVersion = *cfg.ProtocolVersion
+		}
+		if cfg.Timeout != nil && !visited["timeout"] {
+			d, derr := time.ParseDuration(*cfg.Timeout)
+			if derr != nil {
+				fmt.Fprintf(os.Stderr, "error: invalid config timeout %q: %v\n", *cfg.Timeout, derr)
+				return 2
+			}
+			*timeout = d
+		}
+		if cfg.MaxTokens != nil && !visited["max-tokens"] {
+			*maxTokens = *cfg.MaxTokens
+		}
+		if cfg.ToolMaxTokens != nil && !visited["tool-max-tokens"] {
+			*toolMaxTokens = *cfg.ToolMaxTokens
+		}
+		if cfg.ToolDescriptionMaxChars != nil && !visited["tool-description-max-chars"] {
+			*toolDescMaxChars = *cfg.ToolDescriptionMaxChars
+		}
+		if cfg.Format != nil && !visited["format"] {
+			*format = *cfg.Format
+		}
+		if cfg.Lang != nil && !visited["lang"] {
+			*lang = *cfg.Lang
+		}
+		if cfg.Quiet != nil && !visited["quiet"] && !visited["q"] {
+			*quiet = *cfg.Quiet
+		}
+		if cfg.FailOn != nil && !visited["fail-on"] {
+			*failOnFlag = *cfg.FailOn
+		}
+		if cfg.Fuzz != nil && !visited["fuzz"] {
+			*fuzz = *cfg.Fuzz
+		}
+		if cfg.FuzzUnsafe != nil && !visited["fuzz-unsafe"] {
+			*fuzzUnsafe = *cfg.FuzzUnsafe
+		}
+		if cfg.Output != nil && !visited["output"] && !visited["o"] {
+			*outputFile = *cfg.Output
+		}
+	}
+
 	targetURL := strings.TrimSpace(*urlFlag)
 	var cmdArgs []string
 	var headers map[string]string
-	var err error
 
 	if targetURL != "" {
 		if strings.TrimSpace(*cmdFlag) != "" || len(fs.Args()) > 0 {
@@ -139,14 +209,14 @@ Exit codes:
 		URL:                     targetURL,
 		Headers:                 headers,
 		ProtocolVersion:         strings.TrimSpace(*protoVersion),
-		IgnoreRules:             parseCSV(*ignoreFlag),
+		IgnoreRules:             ignoreRules,
 		FailOn:                  failOn,
 		Timeout:                 *timeout,
 		MaxTokens:               *maxTokens,
 		ToolMaxTokens:           *toolMaxTokens,
 		ToolDescriptionMaxChars: *toolDescMaxChars,
 		Fuzz:                    *fuzz,
-		FuzzTools:               parseCSV(*fuzzToolsFlag),
+		FuzzTools:               fuzzTools,
 		FuzzUnsafe:              *fuzzUnsafe,
 	})
 	if err != nil {
@@ -154,23 +224,43 @@ Exit codes:
 		return 2
 	}
 
+	var buf bytes.Buffer
 	var fmtErr error
 	switch *format {
 	case "text":
-		fmtErr = report.FormatTextWithOptions(os.Stdout, rep, report.TextOptions{
+		fmtErr = report.FormatTextWithOptions(&buf, rep, report.TextOptions{
 			Lang:  normLang,
 			Quiet: *quiet,
 		})
 	case "json":
-		fmtErr = report.FormatJSON(os.Stdout, rep)
+		fmtErr = report.FormatJSON(&buf, rep)
 	case "sarif":
-		fmtErr = report.FormatSARIF(os.Stdout, rep)
+		fmtErr = report.FormatSARIF(&buf, rep)
 	case "junit":
-		fmtErr = report.FormatJUnit(os.Stdout, rep)
+		fmtErr = report.FormatJUnit(&buf, rep)
 	}
 	if fmtErr != nil {
 		fmt.Fprintf(os.Stderr, "error writing report: %v\n", fmtErr)
 		return 2
+	}
+
+	outPath := strings.TrimSpace(*outputFile)
+	if outPath != "" {
+		if dir := filepath.Dir(outPath); dir != "" && dir != "." {
+			if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
+				fmt.Fprintf(os.Stderr, "error creating output directory %s: %v\n", dir, mkErr)
+				return 2
+			}
+		}
+		if wrErr := os.WriteFile(outPath, buf.Bytes(), 0o644); wrErr != nil {
+			fmt.Fprintf(os.Stderr, "error writing report file %s: %v\n", outPath, wrErr)
+			return 2
+		}
+	} else {
+		if _, wrErr := os.Stdout.Write(buf.Bytes()); wrErr != nil {
+			fmt.Fprintf(os.Stderr, "error writing report: %v\n", wrErr)
+			return 2
+		}
 	}
 
 	if !rep.Passed {

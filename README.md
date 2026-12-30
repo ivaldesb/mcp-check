@@ -79,6 +79,8 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `--cmd` | `""` | Command string to launch the MCP stdio server (alternative to `-- <args...>`) |
+| `--config` | `""` | Path to `.mcpcheck.json` config file (auto-loads `.mcpcheck.json` if present) |
+| `--output`, `-o` | `""` | Write report to file path instead of `stdout` |
 | `--url` | `""` | MCP Streamable HTTP endpoint URL (alternative to stdio command) |
 | `--header` | `[]` | Repeatable HTTP header in `"Key: Value"` format (used with `--url`) |
 | `--protocol-version` | auto | MCP `protocolVersion` sent in `initialize` (`2024-11-05` stdio, `2025-03-26` HTTP) |
@@ -135,22 +137,67 @@ By default `--fuzz` only invokes tools annotated with `annotations.readOnlyHint=
 2. `wrong-types`: mismatched JSON types per declared property (e.g. integer for `string`, object for `number`)
 3. `path-traversal`: `"../../etc/passwd\x00"` for declared `string` properties
 
+## Configuration File (`.mcpcheck.json`)
+
+If `.mcpcheck.json` exists in the current directory (or you pass `--config path/to/file.json`), `mcp-check` loads project defaults automatically. Explicit CLI flags always override config values (`CLI flags > .mcpcheck.json > defaults`).
+
+```json
+{
+  "max_tokens": 4000,
+  "tool_max_tokens": 800,
+  "tool_description_max_chars": 500,
+  "fail_on": "high",
+  "ignore_rules": ["MCP012"],
+  "format": "text",
+  "lang": "en",
+  "fuzz": false
+}
+```
+
 ## GitHub Actions
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.5.0
+  uses: ivaldesb/mcp-check@v0.6.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
     format: sarif
-    sarif-file: mcp-check.sarif
+    output-file: mcp-check.sarif
 
 - name: Upload SARIF
   if: always()
   uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: mcp-check.sarif
+```
+
+### Python (FastMCP / `uv`)
+
+```yaml
+- uses: astral-sh/setup-uv@v5
+- run: uv sync --frozen
+- name: Check FastMCP server
+  uses: ivaldesb/mcp-check@v0.6.0
+  with:
+    cmd: "uv run python server.py"
+    format: junit
+    output-file: mcp-check.xml
+```
+
+### TypeScript (MCP SDK)
+
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: "22"
+- run: npm ci && npm run build
+- name: Check TypeScript MCP server
+  uses: ivaldesb/mcp-check@v0.6.0
+  with:
+    cmd: "node dist/index.js"
+    format: junit
+    output-file: mcp-check.xml
 ```
 
 ## Accessibility
@@ -164,6 +211,14 @@ By default `--fuzz` only invokes tools annotated with `annotations.readOnlyHint=
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Contributors
+
+Thanks to everyone who has helped improve `mcp-check` — see the full [contributors list](https://github.com/ivaldesb/mcp-check/graphs/contributors):
+
+- [@Eljees](https://github.com/Eljees) — `action.yml` YAML fix ([#7](https://github.com/ivaldesb/mcp-check/pull/7))
+- [@Phoenix0531-sudo](https://github.com/Phoenix0531-sudo) — JUnit XML output (`--format junit`) & Windows test report ([#6](https://github.com/ivaldesb/mcp-check/pull/6))
+- [@Fr0styBox](https://github.com/Fr0styBox) — `MCP018` tool description length rule & `--tool-description-max-chars` ([#5](https://github.com/ivaldesb/mcp-check/pull/5))
 
 ## License
 
