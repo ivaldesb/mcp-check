@@ -165,6 +165,14 @@ By default `--fuzz` only invokes tools annotated with `annotations.readOnlyHint=
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Contributors
+
+Thanks to everyone who has helped improve `mcp-check` — see the full [contributors list](https://github.com/ivaldesb/mcp-check/graphs/contributors):
+
+- [@Eljees](https://github.com/Eljees) — `action.yml` YAML fix ([#7](https://github.com/ivaldesb/mcp-check/pull/7))
+- [@Phoenix0531-sudo](https://github.com/Phoenix0531-sudo) — JUnit XML output (`--format junit`) & Windows test report ([#6](https://github.com/ivaldesb/mcp-check/pull/6))
+- [@Fr0styBox](https://github.com/Fr0styBox) — `MCP018` tool description length rule & `--tool-description-max-chars` ([#5](https://github.com/ivaldesb/mcp-check/pull/5))
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).
