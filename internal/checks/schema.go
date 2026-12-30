@@ -5,9 +5,13 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/ivaldesb/mcp-check/internal/protocol"
 )
+
+// DefaultMaxDescriptionChars is the default character limit for a single tool description (MCP018).
+const DefaultMaxDescriptionChars = 500
 
 var validToolNameRe = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 
@@ -24,7 +28,11 @@ var validJSONTypes = map[string]bool{
 var disallowedTopLevelCombinators = []string{"oneOf", "anyOf", "allOf", "not"}
 
 // CheckSchemas validates tool names, descriptions, and inputSchema compatibility.
-func CheckSchemas(tools []protocol.Tool) []Finding {
+// Descriptions longer than maxDescriptionChars raise MCP018; zero uses DefaultMaxDescriptionChars.
+func CheckSchemas(tools []protocol.Tool, maxDescriptionChars int) []Finding {
+	if maxDescriptionChars <= 0 {
+		maxDescriptionChars = DefaultMaxDescriptionChars
+	}
 	var findings []Finding
 	seen := make(map[string]bool, len(tools))
 
@@ -60,6 +68,16 @@ func CheckSchemas(tools []protocol.Tool) []Finding {
 				Tool:     name,
 				Message:  "tool description is empty or too terse (<10 chars)",
 				Hint:     "Add a clear description explaining when and how the model should call this tool.",
+			})
+		}
+
+		if n := utf8.RuneCountInString(desc); n > maxDescriptionChars {
+			findings = append(findings, Finding{
+				RuleID:   "MCP018",
+				Severity: SeverityLow,
+				Tool:     name,
+				Message:  fmt.Sprintf("tool description is too long (%d characters, limit %d)", n, maxDescriptionChars),
+				Hint:     "Shorten the description to what the model needs; long descriptions consume context tokens on every request.",
 			})
 		}
 

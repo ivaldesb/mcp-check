@@ -30,7 +30,7 @@ func TestCheckSchemas(t *testing.T) {
 		},
 	}
 
-	findings := CheckSchemas(tools)
+	findings := CheckSchemas(tools, 0)
 	got := map[string]bool{}
 	for _, f := range findings {
 		got[f.RuleID] = true
@@ -62,7 +62,7 @@ func TestCheckSchemasRealWorldAndDeterministic(t *testing.T) {
 		},
 	}
 
-	findings := CheckSchemas(tools)
+	findings := CheckSchemas(tools, 0)
 	if len(findings) != 2 {
 		t.Fatalf("expected only 2 MCP012 findings (no MCP011 false positives), got %+v", findings)
 	}
@@ -96,11 +96,51 @@ func TestCheckSchemasArrayItems(t *testing.T) {
 		},
 	}
 
-	findings := CheckSchemas(tools)
+	findings := CheckSchemas(tools, 0)
 	if len(findings) != 1 {
 		t.Fatalf("expected 1 MCP016 finding, got %+v", findings)
 	}
 	if findings[0].RuleID != "MCP016" || !strings.Contains(findings[0].Message, `"bad_tags"`) {
 		t.Errorf("unexpected finding: %+v", findings[0])
+	}
+}
+
+func TestCheckSchemasOversizedDescription(t *testing.T) {
+	tools := []protocol.Tool{
+		{
+			Name:        "verbose",
+			Description: strings.Repeat("a", 501),
+			InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
+		},
+		{
+			Name:        "concise",
+			Description: strings.Repeat("a", 500),
+			InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
+		},
+	}
+
+	findings := CheckSchemas(tools, 0)
+	var got []Finding
+	for _, f := range findings {
+		if f.RuleID == "MCP018" {
+			got = append(got, f)
+		}
+	}
+	if len(got) != 1 || got[0].Tool != "verbose" {
+		t.Fatalf("expected one MCP018 finding for verbose at the default limit, got %+v", got)
+	}
+	if got[0].Severity != SeverityLow {
+		t.Errorf("severity = %q, want %q", got[0].Severity, SeverityLow)
+	}
+
+	lower := CheckSchemas(tools, 100)
+	count := 0
+	for _, f := range lower {
+		if f.RuleID == "MCP018" {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Fatalf("expected 2 MCP018 findings at limit 100, got %d", count)
 	}
 }

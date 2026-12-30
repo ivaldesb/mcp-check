@@ -37,6 +37,14 @@ type Finding struct {
 	Hint     string   `json:"hint,omitempty"`
 }
 
+// Blocks reports whether the finding reaches the exit threshold (high by default).
+func (f Finding) Blocks(failOn Severity) bool {
+	if failOn == "" {
+		failOn = SeverityHigh
+	}
+	return f.Severity != SeverityInfo && severityRank(f.Severity) <= severityRank(failOn)
+}
+
 // ToolTokenUsage tracks estimated token size for one tool definition.
 type ToolTokenUsage struct {
 	Name   string `json:"name"`
@@ -59,6 +67,7 @@ type Report struct {
 	TotalTokens     int              `json:"total_tokens"`
 	ToolTokens      []ToolTokenUsage `json:"tool_tokens,omitempty"`
 	Findings        []Finding        `json:"findings"`
+	FailOn          Severity         `json:"-"`
 	Passed          bool             `json:"passed"`
 }
 
@@ -73,7 +82,9 @@ type Options struct {
 	Timeout         time.Duration
 	MaxTokens       int
 	ToolMaxTokens   int
-	Fuzz            bool
-	FuzzTools       []string
-	FuzzUnsafe      bool
+	// ToolDescriptionMaxChars is the per-tool description limit for MCP018 (default 500).
+	ToolDescriptionMaxChars int
+	Fuzz                    bool
+	FuzzTools               []string
+	FuzzUnsafe              bool
 }

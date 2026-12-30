@@ -90,6 +90,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--timeout` | `10s` | Timeout por solicitud JSON-RPC |
 | `--max-tokens` | `4000` | Presupuesto total estimado de tokens para esquemas de tools |
 | `--tool-max-tokens` | `800` | Umbral de advertencia por herramienta |
+| `--tool-description-max-chars` | `500` | Umbral de advertencia por longitud de la descripción de una herramienta (`MCP018`) |
 | `--format` | `text` | Formato de salida: `text`, `json` o `sarif` |
 | `--lang` | `en` | Idioma del reporte en texto: `en` o `es` (variable: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Muestra solo hallazgos y el resultado final |
@@ -123,6 +124,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP015` | `high` | Prompt sin `name`, `name` duplicado o argumento sin `name` |
 | `MCP016` | `high` | Propiedad de tipo `array` sin un esquema `items` válido |
 | `MCP017` | `critical`/`high` | Higiene defensiva de metadatos (lint estático, no un firewall de *prompt injection*): Unicode invisible/bidi (`critical`) o patrón sospechoso de *tool poisoning* (`high`) |
+| `MCP018` | `low` | La descripción de una herramienta supera `--tool-description-max-chars` (500 caracteres por defecto) |
 | `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) — ver [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Una herramienta individual supera `--tool-max-tokens` |
 | `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
