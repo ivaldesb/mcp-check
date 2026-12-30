@@ -1,6 +1,8 @@
 # mcp-check
 
 [![CI](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml/badge.svg)](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ivaldesb/mcp-check)](https://github.com/ivaldesb/mcp-check/releases/latest)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-MCP%20Check%20CI-blue?logo=github)](https://github.com/marketplace/actions/mcp-check-ci)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Languages:** English | [Español](README.es.md)
@@ -45,12 +47,12 @@ Result: PASS
 ## Why `mcp-check` vs. MCP Inspector?
 
 - **MCP Inspector** (`@modelcontextprotocol/inspector`) is an interactive Node.js UI built for manual debugging.
-- **`mcp-check`** is a headless, zero-dependency Go binary built as a **deterministic CI gate**: exit codes (`0`/`1`/`2`), `SARIF`/`JSON` output, `stdout`-pollution and clean-exit checks, and safe fuzzing gated by `readOnlyHint`.
-- On `initialize`, `mcp-check` sends `protocolVersion: 2024-11-05` for broad compatibility across both `stdio` and Streamable HTTP servers.
+- **`mcp-check`** is a headless, zero-dependency Go binary built as a **deterministic CI gate**: exit codes (`0`/`1`/`2`), `SARIF`/`JSON`/`JUnit XML` output, `stdout`-pollution and clean-exit checks, and safe fuzzing gated by `readOnlyHint`.
+- On `initialize`, `mcp-check` defaults to `protocolVersion: 2024-11-05` for `stdio` and `2025-03-26` for Streamable HTTP (overridable via `--protocol-version`).
 
 ## How It Works
 
-`mcp-check` runs a 3-stage validation pipeline and integrates cleanly into CI via standard exit codes (`0`/`1`/`2`), `--format json`, and `--format sarif`:
+`mcp-check` runs a 3-stage validation pipeline and integrates cleanly into CI via standard exit codes (`0`/`1`/`2`), `--format json`, `--format sarif`, and `--format junit`:
 
 1. **Transport & handshake (`MCP001`–`MCP006`):** Launches the server (`stdio` or Streamable HTTP), verifies `initialize`, `tools/list`, `resources/list`, and `prompts/list`, catches SDK startup crashes (with the last `stderr` line), `stdout` pollution, and processes that hang on EOF.
 2. **Schemas, security & tokens (`MCP010`–`MCP021`):** Validates JSON Schema compatibility (required keys, `array.items`, top-level combinators), scans metadata for invisible Unicode and tool-poisoning patterns, and estimates tool-schema token cost.
@@ -71,7 +73,10 @@ mcp-check --cmd "python3 server.py"
 mcp-check --url https://mcp.example.com/mcp --header "Authorization: Bearer $TOKEN"
 
 # With safe fuzzing probes (readOnlyHint=true only by default) and SARIF output
-mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
+mcp-check --fuzz --format sarif --output mcp-check.sarif -- node dist/index.js
+
+# JUnit XML for CI test reports
+mcp-check --format junit --fail-on medium --output mcp-check.xml -- node dist/index.js
 ```
 
 ## Flags
@@ -90,7 +95,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--max-tokens` | `4000` | Total estimated tool-schema token budget |
 | `--tool-max-tokens` | `800` | Per-tool estimated token warning threshold |
 | `--tool-description-max-chars` | `500` | Per-tool description character warning threshold (`MCP018`) |
-| `--format` | `text` | Output format: `text`, `json`, or `sarif` |
+| `--format` | `text` | Output format: `text`, `json`, `sarif`, or `junit` |
 | `--lang` | `en` | Output language for text reports: `en` or `es` (env: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Print only findings and final pass/fail result |
 | `--no-color` | `true` | CLI-convention no-op (output is always plain ANSI-free text; respects `NO_COLOR`) |
@@ -101,9 +106,9 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ## Exit Codes
 
-- `0` — Passed (no `critical` or `high` findings)
-- `1` — Failed (one or more `critical` or `high` findings)
-- `2` — CLI usage error or failed to launch server
+- `0` — Passed (no findings at or above `--fail-on`)
+- `1` — Failed (one or more findings at or above `--fail-on`)
+- `2` — CLI usage error, failed to launch server, or failed to write report
 
 ## Rules
 

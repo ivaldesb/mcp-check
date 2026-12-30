@@ -4,7 +4,7 @@ This document records the exact servers, versions, commands, and empirical BPE c
 
 ## Audit Scope & Environment
 
-- **Date:** 2026-12-29
+- **Date:** 2026-12-30
 - **Mode:** Read-only (`initialize` → `notifications/initialized` → `tools/list`, **no `--fuzz`**, no credentials)
 - **What `mcp-check` measures:** Compact JSON size of each tool definition (`name`, `description`, `inputSchema`, `annotations`) using a zero-dependency offline heuristic (`ceil(len(jsonBytes) / 4.0)`). It intentionally excludes client-specific system prompts and proprietary tool-wrapping tokens, which vary by LLM client.
 
@@ -58,3 +58,12 @@ uvx --with tiktoken python3 scripts/calibrate-tokens.py
 2. **Outlier warning (`everything`):** Servers with heavy numeric/symbol enums or dense non-prose payloads (`everything`: `2.30` B/tok on `o200k_base`) can cause `bytes / 4.0` to underestimate actual BPE token count.
 3. **Raw payload vs. `protocol.Tool`:** `mcp-check` unmarshals only standard tool-calling fields (`name`, `description`, `inputSchema`, `annotations`), so its reported byte count omits optional server metadata such as `outputSchema` or `title` that appear in raw `tools/list` responses.
 4. **Client framing excluded:** Real API billing/context usage also includes each client's system prompt and tool-use formatting wrapper. For exact billing numbers, use your provider's token-counting API.
+
+## v0.6.2 Rule Signal & JUnit XML Verification
+
+Re-running `mcp-check` against the 9 active public servers above (read-only, `--timeout 25s`, 14s total):
+
+- **Blocking false positives (`critical`/`high`):** `0` across all 9 servers (90 tools total).
+- **`MCP018` (`--tool-description-max-chars 500`, `low`):** Flagged **5 of 90 tools** — `filesystem` (2), `sequential-thinking` (1), and `context7` (2) — with 0 findings on `memory`, `everything`, `fetch`, `time`, `git`, and `playwright`.
+- **`MCP020` (`--max-tokens 4000`, `medium`):** Flagged `filesystem` (4,610 est. tokens) and `playwright` (5,303 est. tokens).
+- **`--format junit`:** Verified well-formed XML with trailing LF via Python `xml.etree.ElementTree.fromstring` on both `time` (`0` tests, `0` failures at `high` and `low`) and `filesystem` (`3` tests, `0` failures / exit `0` at `--fail-on high`; `3` tests, `3` failures / exit `1` at `--fail-on low`).

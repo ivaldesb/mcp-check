@@ -1,6 +1,8 @@
 # mcp-check
 
 [![CI](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml/badge.svg)](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ivaldesb/mcp-check)](https://github.com/ivaldesb/mcp-check/releases/latest)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-MCP%20Check%20CI-blue?logo=github)](https://github.com/marketplace/actions/mcp-check-ci)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Idiomas:** [English](README.md) | Español
@@ -45,12 +47,12 @@ Resultado: APROBADO
 ## ¿Por qué `mcp-check` y no MCP Inspector?
 
 - **MCP Inspector** (`@modelcontextprotocol/inspector`) es una UI interactiva en Node.js pensada para depuración manual.
-- **`mcp-check`** es un binario Go *headless* sin dependencias pensado como **gate determinista en CI**: códigos de salida (`0`/`1`/`2`), salida `SARIF`/`JSON`, detección de `stdout` contaminado / procesos colgados y fuzzing seguro por `readOnlyHint`.
-- En `initialize`, `mcp-check` negocia `protocolVersion: 2024-11-05` para máxima compatibilidad tanto en `stdio` como en Streamable HTTP.
+- **`mcp-check`** es un binario Go *headless* sin dependencias pensado como **gate determinista en CI**: códigos de salida (`0`/`1`/`2`), salida `SARIF`/`JSON`/`JUnit XML`, detección de `stdout` contaminado / procesos colgados y fuzzing seguro por `readOnlyHint`.
+- En `initialize`, `mcp-check` usa por defecto `protocolVersion: 2024-11-05` para `stdio` y `2025-03-26` para Streamable HTTP (configurable con `--protocol-version`).
 
 ## Cómo funciona
 
-`mcp-check` ejecuta un pipeline de 3 etapas y se integra con cualquier CI mediante códigos de salida estándar (`0`/`1`/`2`), `--format json` y `--format sarif`:
+`mcp-check` ejecuta un pipeline de 3 etapas y se integra con cualquier CI mediante códigos de salida estándar (`0`/`1`/`2`), `--format json`, `--format sarif` y `--format junit`:
 
 1. **Transporte y handshake (`MCP001`–`MCP006`):** Inicia el servidor (`stdio` o Streamable HTTP), valida `initialize`, `tools/list`, `resources/list` y `prompts/list`, y atrapa fallos de arranque/SDK (mostrando la última línea de `stderr`), contaminación de `stdout` y procesos colgados al cerrar `stdin`.
 2. **Esquemas, seguridad y tokens (`MCP010`–`MCP021`):** Valida compatibilidad JSON Schema (claves `required`, `array.items`, combinadores raíz), busca Unicode invisible y patrones de *tool poisoning*, y estima el costo de tokens de las definiciones de herramientas.
@@ -74,7 +76,10 @@ mcp-check --url https://mcp.example.com/mcp --header "Authorization: Bearer $TOK
 mcp-check --lang es --quiet -- node dist/index.js
 
 # Con fuzzing seguro (solo readOnlyHint=true por defecto) y salida SARIF
-mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
+mcp-check --fuzz --format sarif --output mcp-check.sarif -- node dist/index.js
+
+# XML de JUnit para reportes de pruebas en CI
+mcp-check --format junit --fail-on medium --output mcp-check.xml -- node dist/index.js
 ```
 
 ## Flags
@@ -93,7 +98,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--max-tokens` | `4000` | Presupuesto total estimado de tokens para esquemas de tools |
 | `--tool-max-tokens` | `800` | Umbral de advertencia por herramienta |
 | `--tool-description-max-chars` | `500` | Umbral de advertencia por longitud de la descripción de una herramienta (`MCP018`) |
-| `--format` | `text` | Formato de salida: `text`, `json` o `sarif` |
+| `--format` | `text` | Formato de salida: `text`, `json`, `sarif` o `junit` |
 | `--lang` | `en` | Idioma del reporte en texto: `en` o `es` (variable: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Muestra solo hallazgos y el resultado final |
 | `--no-color` | `true` | Compatibilidad CLI (la salida siempre es texto plano sin ANSI; respeta `NO_COLOR`) |
@@ -104,9 +109,9 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ## Códigos de salida
 
-- `0` — Aprobado (sin hallazgos `critical` ni `high`)
-- `1` — Fallido (uno o más hallazgos `critical` o `high`)
-- `2` — Error de uso del CLI o fallo al iniciar el servidor
+- `0` — Aprobado (sin hallazgos con severidad igual o superior a `--fail-on`)
+- `1` — Fallido (uno o más hallazgos con severidad igual o superior a `--fail-on`)
+- `2` — Error de uso del CLI, fallo al iniciar el servidor o fallo al escribir el informe
 
 ## Reglas
 
@@ -132,14 +137,6 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
 | `MCP031` | `medium` | Error interno (`-32603`) o *stack trace* expuesto durante `--fuzz` |
 | `MCP032` | `info` | Fuzzing omitió herramientas sin `readOnlyHint=true` (o marcadas `destructiveHint=true`) |
-
-## Accesibilidad
-
-- **Compatible con lectores de pantalla:** Todos los hallazgos usan etiquetas explícitas de severidad (`[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, `[LOW]`, `[INFO]`) y nunca dependen solo de color ni emojis.
-- **Sin códigos de escape ANSI:** La salida siempre es texto plano, compatible con `NO_COLOR`, `--no-color`, logs de CI y tuberías.
-- **Modo compacto:** Usa `--quiet` (`-q`) para ver únicamente los hallazgos y el resultado final.
-- **Salida determinista:** Las validaciones de propiedades se ordenan alfabéticamente para logs reproducibles.
-- **Bilingüe:** Cambia el idioma del reporte con `--lang en` o `--lang es` (o `MCP_CHECK_LANG=es`).
 
 ### Sondas del fuzzer (`--fuzz`)
 
@@ -211,6 +208,14 @@ Si existe `.mcpcheck.json` en el directorio actual (o pasas `--config ruta/archi
     format: junit
     output-file: mcp-check.xml
 ```
+
+## Accesibilidad
+
+- **Compatible con lectores de pantalla:** Todos los hallazgos usan etiquetas explícitas de severidad (`[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, `[LOW]`, `[INFO]`) y nunca dependen solo de color ni emojis.
+- **Sin códigos de escape ANSI:** La salida siempre es texto plano, compatible con `NO_COLOR`, `--no-color`, logs de CI y tuberías.
+- **Modo compacto:** Usa `--quiet` (`-q`) para ver únicamente los hallazgos y el resultado final.
+- **Salida determinista:** Las validaciones de propiedades se ordenan alfabéticamente para logs reproducibles.
+- **Bilingüe:** Cambia el idioma del reporte con `--lang en` o `--lang es` (o `MCP_CHECK_LANG=es`).
 
 ## Contribuir
 
