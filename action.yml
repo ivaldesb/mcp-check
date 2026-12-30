@@ -11,7 +11,7 @@ inputs:
     required: false
     default: ""
   header:
-    description: Optional HTTP header in "Key: Value" format (used with url)
+    description: 'Optional HTTP header in "Key: Value" format (used with url)'
     required: false
     default: ""
   format:
