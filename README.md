@@ -158,7 +158,7 @@ If `.mcpcheck.json` exists in the current directory (or you pass `--config path/
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.6.0
+  uses: ivaldesb/mcp-check@v0.6.1
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
@@ -178,7 +178,7 @@ If `.mcpcheck.json` exists in the current directory (or you pass `--config path/
 - uses: astral-sh/setup-uv@v5
 - run: uv sync --frozen
 - name: Check FastMCP server
-  uses: ivaldesb/mcp-check@v0.6.0
+  uses: ivaldesb/mcp-check@v0.6.1
   with:
     cmd: "uv run python server.py"
     format: junit
@@ -193,7 +193,7 @@ If `.mcpcheck.json` exists in the current directory (or you pass `--config path/
     node-version: "22"
 - run: npm ci && npm run build
 - name: Check TypeScript MCP server
-  uses: ivaldesb/mcp-check@v0.6.0
+  uses: ivaldesb/mcp-check@v0.6.1
   with:
     cmd: "node dist/index.js"
     format: junit

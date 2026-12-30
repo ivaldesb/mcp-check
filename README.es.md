@@ -169,7 +169,7 @@ Si existe `.mcpcheck.json` en el directorio actual (o pasas `--config ruta/archi
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.6.0
+  uses: ivaldesb/mcp-check@v0.6.1
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
@@ -190,7 +190,7 @@ Si existe `.mcpcheck.json` en el directorio actual (o pasas `--config ruta/archi
 - uses: astral-sh/setup-uv@v5
 - run: uv sync --frozen
 - name: Check FastMCP server
-  uses: ivaldesb/mcp-check@v0.6.0
+  uses: ivaldesb/mcp-check@v0.6.1
   with:
     cmd: "uv run python server.py"
     format: junit
@@ -205,7 +205,7 @@ Si existe `.mcpcheck.json` en el directorio actual (o pasas `--config ruta/archi
     node-version: "22"
 - run: npm ci && npm run build
 - name: Check TypeScript MCP server
-  uses: ivaldesb/mcp-check@v0.6.0
+  uses: ivaldesb/mcp-check@v0.6.1
   with:
     cmd: "node dist/index.js"
     format: junit

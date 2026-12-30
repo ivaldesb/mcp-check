@@ -1,5 +1,9 @@
 name: mcp-check
 description: Contract testing, schema validation, stdout-pollution detection, token-budget auditing, and safe fuzzing for MCP servers.
+author: ivaldesb
+branding:
+  icon: shield
+  color: blue
 
 inputs:
   cmd:
