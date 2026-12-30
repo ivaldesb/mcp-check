@@ -83,3 +83,9 @@ jobs:
           cmd: /tmp/mcp-mock --mode=good
           format: junit
           tool-description-max-chars: "500"
+          output-file: /tmp/mcp-check.xml
+
+      - name: Verify action output file
+        run: |
+          test -s /tmp/mcp-check.xml
+          grep -q "<testsuite" /tmp/mcp-check.xml

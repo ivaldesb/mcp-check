@@ -82,6 +82,8 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | Flag | Default | Descripción |
 | :--- | :--- | :--- |
 | `--cmd` | `""` | Comando para iniciar el servidor MCP `stdio` (alternativa a `-- <args...>`) |
+| `--config` | `""` | Ruta al archivo `.mcpcheck.json` (se carga automáticamente si existe) |
+| `--output`, `-o` | `""` | Escribe el reporte en un archivo en lugar de `stdout` |
 | `--url` | `""` | URL del endpoint Streamable HTTP de MCP (alternativa al comando `stdio`) |
 | `--header` | `[]` | Header HTTP repetible en formato `"Key: Value"` (se usa con `--url`) |
 | `--protocol-version` | auto | `protocolVersion` MCP en `initialize` (`2024-11-05` stdio, `2025-03-26` HTTP) |
@@ -146,23 +148,68 @@ Por defecto `--fuzz` solo invoca herramientas con `annotations.readOnlyHint=true
 2. `wrong-types`: tipos JSON incorrectos por propiedad declarada (ej. entero para `string`, objeto para `number`)
 3. `path-traversal`: `"../../etc/passwd\x00"` en propiedades de tipo `string`
 
+## Archivo de configuración (`.mcpcheck.json`)
+
+Si existe `.mcpcheck.json` en el directorio actual (o pasas `--config ruta/archivo.json`), `mcp-check` carga los valores por defecto del proyecto automáticamente. Los flags explícitos de CLI siempre tienen prioridad (`CLI flags > .mcpcheck.json > defaults`).
+
+```json
+{
+  "max_tokens": 4000,
+  "tool_max_tokens": 800,
+  "tool_description_max_chars": 500,
+  "fail_on": "high",
+  "ignore_rules": ["MCP012"],
+  "format": "text",
+  "lang": "es",
+  "fuzz": false
+}
+```
+
 ## GitHub Actions
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.5.0
+  uses: ivaldesb/mcp-check@v0.6.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
     lang: "es"
     format: sarif
-    sarif-file: mcp-check.sarif
+    output-file: mcp-check.sarif
 
 - name: Upload SARIF
   if: always()
   uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: mcp-check.sarif
+```
+
+### Python (FastMCP / `uv`)
+
+```yaml
+- uses: astral-sh/setup-uv@v5
+- run: uv sync --frozen
+- name: Check FastMCP server
+  uses: ivaldesb/mcp-check@v0.6.0
+  with:
+    cmd: "uv run python server.py"
+    format: junit
+    output-file: mcp-check.xml
+```
+
+### TypeScript (MCP SDK)
+
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: "22"
+- run: npm ci && npm run build
+- name: Check TypeScript MCP server
+  uses: ivaldesb/mcp-check@v0.6.0
+  with:
+    cmd: "node dist/index.js"
+    format: junit
+    output-file: mcp-check.xml
 ```
 
 ## Contribuir
