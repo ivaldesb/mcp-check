@@ -86,7 +86,7 @@ runs:
 
     - name: Setup Go (fallback)
       if: steps.download.outputs.ready != 'true'
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
         go-version-file: ${{ github.action_path }}/go.mod
         cache: false
