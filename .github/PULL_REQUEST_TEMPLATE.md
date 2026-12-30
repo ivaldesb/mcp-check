@@ -10,6 +10,5 @@ Describe the problem solved and why this change is needed.
 - [ ] `gofmt -l .` returns no files
 - [ ] `go vet ./...` passes
 - [ ] `go test -race ./...` passes
-- [ ] Added a CLI test in `cmd/mcp-check/main_test.go` if a flag was added
-- [ ] Updated `README.md` and `README.es.md` if flags or rules changed
+- [ ] If you add a CLI flag, include a test in `cmd/mcp-check/main_test.go` (optional: update `README.md`; maintainers handle `README.es.md` and polish)
 - [ ] No secrets, tokens, or third-party private data included
