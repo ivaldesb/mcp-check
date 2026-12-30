@@ -15,7 +15,7 @@ import (
 	"github.com/ivaldesb/mcp-check/internal/report"
 )
 
-var version = "0.6.1"
+var version = "0.6.2"
 
 type headerFlags []string
 

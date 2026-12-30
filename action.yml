@@ -1,4 +1,4 @@
-name: mcp-check
+name: MCP Check CI
 description: Contract testing, schema validation, stdout-pollution detection, token-budget auditing, and safe fuzzing for MCP servers.
 author: ivaldesb
 branding:
